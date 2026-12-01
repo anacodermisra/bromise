@@ -23,6 +23,7 @@ import { DragOverlayItem } from './DragOverlayItem';
 import { TaskCompletionModal } from './TaskCompletionModal';
 import { IconHelper } from '../common/IconHelper';
 import { TimetableView } from './TimetableView';
+import { formatDateKey } from '../../utils/storage';
 import {
   Calendar,
   CheckCircle2,
@@ -32,9 +33,6 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  Sun,
-  Moon,
-  Zap,
   Clock,
   Pencil,
   Trash2,
@@ -330,95 +328,84 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   const handlePrevDay = () => {
     if (!onChangeDate) return;
-    const d = new Date(todayDate);
-    d.setDate(d.getDate() - 1);
-    onChangeDate(d.toISOString().split('T')[0]);
+    const [y, m, day] = todayDate.split('-').map(Number);
+    const d = new Date(y, m - 1, day - 1);
+    onChangeDate(formatDateKey(d));
   };
 
   const handleNextDay = () => {
     if (!onChangeDate) return;
-    const d = new Date(todayDate);
-    d.setDate(d.getDate() + 1);
-    onChangeDate(d.toISOString().split('T')[0]);
+    const [y, m, day] = todayDate.split('-').map(Number);
+    const d = new Date(y, m - 1, day + 1);
+    onChangeDate(formatDateKey(d));
   };
 
-  const isActuallyToday = todayDate === new Date().toISOString().split('T')[0];
+  const isActuallyToday = todayDate === formatDateKey(new Date());
 
-  const getGreetingData = () => {
-    const hour = new Date().getHours();
+  const getBriefingData = () => {
     const remaining = Math.max(0, stats.plannedCount - stats.completedCount);
-
-    let greeting = 'Good morning';
-    let Icon = Sun;
-    if (hour >= 12 && hour < 17) {
-      greeting = 'Good afternoon';
-      Icon = Zap;
-    } else if (hour >= 17 && hour < 22) {
-      greeting = 'Good evening';
-      Icon = Moon;
-    } else if (hour >= 22 || hour < 5) {
-      greeting = 'Late Night Grind';
-      Icon = Moon;
-    }
+    const parsed = new Date(`${todayDate}T00:00:00`);
+    const dateHeading = isActuallyToday
+      ? 'Today'
+      : parsed.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
     let taskBrief = '';
     if (stats.plannedCount === 0) {
-      taskBrief = 'You have no tasks scheduled for today yet. Add daily priorities from your Backlog below!';
+      taskBrief = 'No tasks planned for this day yet. Drag items from the backlog to build your schedule.';
     } else if (remaining === 0) {
-      taskBrief = `Crushed it! All ${stats.plannedCount} tasks are completed for today.`;
+      taskBrief = `All ${stats.plannedCount} planned tasks completed.`;
     } else {
-      taskBrief = `You have ${stats.plannedCount} tasks today — ${stats.completedCount} done, ${remaining} remaining. Time to execute!`;
+      taskBrief = `${stats.completedCount} of ${stats.plannedCount} completed · ${remaining} remaining`;
     }
 
-    return { greeting, Icon, taskBrief, remaining };
+    return { dateHeading, taskBrief, remaining };
   };
 
-  const { greeting, Icon: GreetingIcon, taskBrief, remaining } = getGreetingData();
+  const { dateHeading, taskBrief, remaining } = getBriefingData();
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
-      {/* GOOD MORNING BRIEFING BANNER */}
-      <div className="bg-gradient-to-r from-dark-900 via-dark-850 to-dark-900 border border-dark-800 hover:border-theme-accent/30 rounded-3xl p-6 shadow-xl relative overflow-hidden transition-all duration-300">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-theme-accent/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <div className="flex items-center space-x-2 text-theme-accent font-bold text-xs uppercase tracking-wider">
-              <GreetingIcon className="w-4 h-4 text-theme-accent" />
-              <span>{greeting}</span>
-              <span className="text-dark-600">·</span>
-              <span className="text-theme-accent-secondary italic">"Do it for your younger self."</span>
+      {/* DAILY SUMMARY HEADER */}
+      <div className="bg-dark-900/90 border border-white/[0.07] rounded-2xl p-5 md:p-6 transition-colors duration-150">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2 text-xs font-medium text-dark-400 tabular-nums">
+              <span>{todayDate}</span>
+              {!isActuallyToday && (
+                <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-dark-300 text-[10px]">History view</span>
+              )}
             </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-theme-title font-sans tracking-tight">
-              {isActuallyToday ? `${greeting}, Commander.` : `Log: ${todayDate}`}
+            <h2 className="text-2xl font-semibold text-theme-title font-sans tracking-tight">
+              {dateHeading}
             </h2>
-            <p className="text-sm text-dark-300 font-medium max-w-xl">
+            <p className="text-xs md:text-sm text-dark-400 font-normal max-w-xl tabular-nums">
               {taskBrief}
             </p>
             {!isActuallyToday && onChangeDate && (
               <button
-                onClick={() => onChangeDate(new Date().toISOString().split('T')[0])}
-                className="mt-2 inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-theme-accent/15 hover:bg-theme-accent/25 text-theme-accent text-xs font-bold border border-theme-accent/30 transition-colors"
+                onClick={() => onChangeDate(formatDateKey(new Date()))}
+                className="mt-2 inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-theme-accent/15 hover:bg-theme-accent/25 text-theme-accent text-xs font-medium border border-theme-accent/30 transition-colors cursor-pointer"
               >
-                <span>Jump to Today's Tasks</span>
+                <span>Return to today</span>
               </button>
             )}
           </div>
 
-          <div className="bg-dark-950/80 border border-dark-800 rounded-2xl p-4 min-w-[240px] flex items-center space-x-4 shadow-inner">
-            <div className="flex-1 space-y-1.5">
+          <div className="bg-dark-950/75 border border-white/[0.06] rounded-xl p-4 min-w-[240px] flex items-center space-x-4">
+            <div className="flex-1 space-y-2">
               <div className="flex justify-between items-center text-xs">
-                <span className="text-dark-400 font-medium">Daily Target</span>
-                <span className="text-theme-accent font-bold">{stats.percentage}%</span>
+                <span className="text-dark-400 font-medium">Completion</span>
+                <span className="text-theme-title font-semibold tabular-nums">{stats.percentage}%</span>
               </div>
-              <div className="w-full bg-dark-800 h-2.5 rounded-full overflow-hidden">
+              <div className="w-full bg-dark-800 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-theme-accent to-theme-accent-secondary h-full rounded-full transition-all duration-500"
+                  className="bg-theme-accent h-full rounded-full transition-all duration-300"
                   style={{ width: `${stats.percentage}%` }}
                 />
               </div>
-              <div className="text-[11px] text-dark-400 font-medium flex justify-between">
-                <span>{stats.completedCount} / {stats.plannedCount} completed</span>
-                <span className={remaining === 0 && stats.plannedCount > 0 ? 'text-emerald-400 font-bold' : 'text-theme-accent'}>
+              <div className="text-[11px] text-dark-400 font-medium flex justify-between tabular-nums">
+                <span>{stats.completedCount} / {stats.plannedCount} done</span>
+                <span className={remaining === 0 && stats.plannedCount > 0 ? 'text-emerald-400 font-semibold' : 'text-dark-300'}>
                   {remaining} left
                 </span>
               </div>

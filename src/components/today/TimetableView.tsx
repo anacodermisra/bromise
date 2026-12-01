@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useDroppable, useDraggable } from '@dnd-kit/core';
 import type { Task, Category, DailyPlanItem } from '../../types';
+import { formatDateKey } from '../../utils/storage';
 import { IconHelper } from '../common/IconHelper';
 import { TimeSlotModal } from './TimeSlotModal';
 import {
@@ -611,7 +612,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  const isActuallyToday = todayDate === new Date().toISOString().split('T')[0];
+  const isActuallyToday = todayDate === formatDateKey(new Date());
 
   // Determine quadrant start & end hours
   const { startHour, endHour, displayedHours } = useMemo(() => {
@@ -631,11 +632,11 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
   const totalViewHours = endHour - startHour;
   const totalCanvasHeight = totalViewHours * hourHeight;
 
-  // Auto-scroll to current hour on initial load if today
+  // Auto-scroll to current hour only on quadrant switch or entering today (never on clock ticks)
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (scrollContainerRef.current && isActuallyToday && currentTime) {
-        const currentH = parseInt(currentTime.split(':')[0], 10);
+      if (scrollContainerRef.current && isActuallyToday) {
+        const currentH = new Date().getHours();
         if (currentH >= startHour && currentH < endHour) {
           const targetScroll = Math.max(0, (currentH - startHour - 0.5) * hourHeight);
           scrollContainerRef.current.scrollTo({ top: targetScroll, behavior: 'smooth' });
@@ -643,7 +644,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [activeQuadrant, isActuallyToday, currentTime]);
+  }, [activeQuadrant, isActuallyToday, startHour, endHour, hourHeight]);
 
   // Track slot counts per task
   const taskSlotCounts = useMemo(() => {

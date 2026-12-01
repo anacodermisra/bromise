@@ -789,25 +789,27 @@ app.get('/api/completions', requireAuth, async (req, res) => {
 });
 
 app.post('/api/completions/toggle', requireAuth, async (req, res) => {
-  const { taskId, date } = req.body;
+  const { taskId, date, completed } = req.body;
   if (!taskId || !date) return res.status(400).json({ error: 'taskId and date required' });
   const existingResult = await db.execute({
     sql: 'SELECT * FROM completions WHERE task_id=? AND date=? AND user_id=?',
     args: [taskId, date, req.userId],
   });
   const existing = existingResult.rows[0];
-  let isNowCompleted;
+  const hasExplicitState = typeof completed === 'boolean';
+
   if (existing) {
-    isNowCompleted = !existing.completed;
+    const isNowCompleted = hasExplicitState ? completed : !existing.completed;
     await db.execute({
       sql: 'UPDATE completions SET completed=?,completed_at=? WHERE id=? AND user_id=?',
       args: [isNowCompleted ? 1 : 0, isNowCompleted ? nowISO() : null, existing.id, req.userId],
     });
   } else {
+    const isNowCompleted = hasExplicitState ? completed : true;
     const id = `comp-${req.userId}-${date}-${taskId}`;
     await db.execute({
       sql: 'INSERT INTO completions (id,user_id,task_id,date,completed,completed_at) VALUES (?,?,?,?,?,?)',
-      args: [id, req.userId, taskId, date, 1, nowISO()],
+      args: [id, req.userId, taskId, date, isNowCompleted ? 1 : 0, isNowCompleted ? nowISO() : null],
     });
   }
   const rowResult = await db.execute({

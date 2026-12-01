@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { useAuth } from '../../contexts/AuthContext';
+import { BrandLogo } from '../common/BrandLogo';
 
 import { APP_VERSION } from '../../config/version';
 
@@ -66,15 +67,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'tasks', label: 'Backlog & Tasks', icon: <CheckSquare className="w-5 h-5" /> },
   ];
 
-  const roomViews: { id: ViewMode; label: string; icon: React.ReactNode; badge?: string }[] = [
-    { id: 'gym', label: 'Gym Room', icon: <Dumbbell className="w-5 h-5 text-cyan-400" />, badge: 'Iron' },
-    { id: 'study', label: 'Study Room', icon: <BookOpen className="w-5 h-5 text-amber-400" />, badge: 'Focus' },
+  const roomViews: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
+    { id: 'gym', label: 'Gym Room', icon: <Dumbbell className="w-[18px] h-[18px]" strokeWidth={1.75} /> },
+    { id: 'study', label: 'Study Room', icon: <BookOpen className="w-[18px] h-[18px]" strokeWidth={1.75} /> },
   ];
 
   const systemViews: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
-    { id: 'progress', label: 'Analytics', icon: <BarChart3 className="w-5 h-5" /> },
-    { id: 'history', label: 'History', icon: <History className="w-5 h-5" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="w-5 h-5" /> },
+    { id: 'progress', label: 'Analytics', icon: <BarChart3 className="w-[18px] h-[18px]" strokeWidth={1.75} /> },
+    { id: 'history', label: 'History', icon: <History className="w-[18px] h-[18px]" strokeWidth={1.75} /> },
+    { id: 'settings', label: 'Settings', icon: <Settings className="w-[18px] h-[18px]" strokeWidth={1.75} /> },
   ];
 
   const mobileNavItems: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
@@ -87,38 +88,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="hidden md:flex flex-col w-64 border-r border-dark-800 bg-dark-900/80 backdrop-blur-xl h-screen sticky top-0 z-30 select-none">
-        <div className="p-6 border-b border-dark-800">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-dark-950 border border-theme-accent/40 flex items-center justify-center shadow-glow-accent overflow-hidden flex-shrink-0 p-1">
-              <img
-                src="/logo.png"
-                alt="BROMISE Logo"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div>
+      <aside className="hidden md:flex flex-col w-64 border-r border-white/[0.06] bg-dark-950/90 backdrop-blur-xl h-screen sticky top-0 z-30 select-none">
+        <div className="px-5 py-4 border-b border-white/[0.06]">
+          <div className="flex items-center space-x-3">
+            <BrandLogo size={36} className="flex-shrink-0" />
+            <div className="min-w-0">
               <div className="flex items-center space-x-2">
-                <h1 className="text-lg font-black tracking-wider text-theme-title font-sans">BROMISE</h1>
+                <h1 className="text-[15px] font-semibold tracking-tight text-theme-title font-sans">BROMISE</h1>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('bromise-open-update-modal'))}
-                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-theme-accent/20 hover:bg-theme-accent/35 text-theme-accent border border-theme-accent/30 font-mono transition-colors cursor-pointer"
-                  title={`Click to view What's New in v${APP_VERSION}`}
+                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-dark-400 hover:text-theme-title border border-white/[0.08] font-mono tabular-nums transition-colors cursor-pointer"
+                  title={`What's new in v${APP_VERSION}`}
                 >
                   v{APP_VERSION}
                 </button>
               </div>
-              <p className="text-[10px] text-theme-accent opacity-90 font-semibold italic">Do it for your younger self.</p>
+              <p className="text-[11px] text-dark-500 font-normal truncate">Personal execution</p>
             </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
-          {/* Main Execution Views */}
-          <div className="space-y-1">
-            <div className="px-3 text-[11px] font-semibold text-dark-500 uppercase tracking-wider mb-2">
-              Daily Engine
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+          {/* Workspace */}
+          <div className="space-y-0.5">
+            <div className="px-3 text-[11px] font-medium text-dark-500 mb-1.5">
+              Workspace
             </div>
             {mainViews.map(item => {
               const isActive = currentView === item.id;
@@ -126,25 +121,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectView(item.id)}
-                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  className={`relative w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium text-[13px] transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-theme-accent/20 to-theme-accent-secondary/10 text-theme-accent border border-theme-accent/30 shadow-sm'
-                      : 'text-dark-500 hover:text-theme-title hover:bg-dark-850'
+                      ? 'bg-white/[0.07] text-theme-title border border-white/[0.08]'
+                      : 'text-dark-400 hover:text-theme-title hover:bg-white/[0.03] border border-transparent'
                   }`}
                 >
+                  {isActive && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-theme-accent" />}
                   <span className={isActive ? 'text-theme-accent' : 'text-dark-500'}>{item.icon}</span>
                   <span>{item.label}</span>
-                  {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-theme-accent shadow-glow-accent" />}
                 </button>
               );
             })}
           </div>
 
-          {/* Tactical Rooms (Gym & Study) */}
-          <div className="space-y-1">
-            <div className="px-3 text-[11px] font-semibold text-cyan-400/90 uppercase tracking-wider mb-2 flex items-center justify-between">
-              <span>Dedicated Rooms</span>
-              <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">NEW</span>
+          {/* Rooms */}
+          <div className="space-y-0.5">
+            <div className="px-3 text-[11px] font-medium text-dark-500 mb-1.5">
+              Rooms
             </div>
             {roomViews.map(item => {
               const isActive = currentView === item.id;
@@ -152,32 +146,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectView(item.id)}
-                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  className={`relative w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium text-[13px] transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? item.id === 'gym'
-                        ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/10 text-cyan-300 border border-cyan-500/30 shadow-sm'
-                        : 'bg-gradient-to-r from-amber-500/20 to-orange-500/10 text-amber-300 border border-amber-500/30 shadow-sm'
-                      : 'text-dark-400 hover:text-theme-title hover:bg-dark-850'
+                      ? 'bg-white/[0.07] text-theme-title border border-white/[0.08]'
+                      : 'text-dark-400 hover:text-theme-title hover:bg-white/[0.03] border border-transparent'
                   }`}
                 >
-                  <span>{item.icon}</span>
+                  {isActive && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-theme-accent" />}
+                  <span className={isActive ? 'text-theme-accent' : 'text-dark-500'}>{item.icon}</span>
                   <span>{item.label}</span>
-                  {isActive && (
-                    <div
-                      className={`ml-auto w-1.5 h-1.5 rounded-full ${
-                        item.id === 'gym' ? 'bg-cyan-400 shadow-glow-accent' : 'bg-amber-400 shadow-glow-accent'
-                      }`}
-                    />
-                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* Analytics & System */}
-          <div className="space-y-1">
-            <div className="px-3 text-[11px] font-semibold text-dark-500 uppercase tracking-wider mb-2">
-              Performance & Settings
+          {/* Insights & System */}
+          <div className="space-y-0.5">
+            <div className="px-3 text-[11px] font-medium text-dark-500 mb-1.5">
+              Insights &amp; System
             </div>
             {systemViews.map(item => {
               const isActive = currentView === item.id;
@@ -185,23 +171,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectView(item.id)}
-                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  className={`relative w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium text-[13px] transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-theme-accent/20 to-theme-accent-secondary/10 text-theme-accent border border-theme-accent/30 shadow-sm'
-                      : 'text-dark-500 hover:text-theme-title hover:bg-dark-850'
+                      ? 'bg-white/[0.07] text-theme-title border border-white/[0.08]'
+                      : 'text-dark-400 hover:text-theme-title hover:bg-white/[0.03] border border-transparent'
                   }`}
                 >
+                  {isActive && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-theme-accent" />}
                   <span className={isActive ? 'text-theme-accent' : 'text-dark-500'}>{item.icon}</span>
                   <span>{item.label}</span>
-                  {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-theme-accent shadow-glow-accent" />}
                 </button>
               );
             })}
           </div>
 
-          <div className="space-y-1 pt-4 border-t border-dark-850">
-            <div className="flex items-center justify-between px-3 mb-2">
-              <span className="text-[11px] font-semibold text-dark-500 uppercase tracking-wider">Categories</span>
+          <div className="space-y-0.5 pt-4 border-t border-white/[0.06]">
+            <div className="flex items-center justify-between px-3 mb-1.5">
+              <span className="text-[11px] font-medium text-dark-500">Categories</span>
               <button
                 onClick={onOpenNewCategoryModal}
                 className="text-dark-500 hover:text-theme-accent p-1 rounded-lg hover:bg-dark-800 transition-colors"

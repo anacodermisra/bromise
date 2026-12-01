@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { CheckCircle2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -25,6 +25,7 @@ import {
 } from './utils/theme';
 import { SnowEffect } from './components/common/SnowEffect';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { BrandLogo } from './components/common/BrandLogo';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { TodayView } from './components/today/TodayView';
@@ -147,19 +148,17 @@ const MainAppContent: React.FC = () => {
     reloadLocalData();
   }, [selectedDate]);
 
-  // Midnight auto-rollover & morning tab focus detection
+  // Midnight auto-rollover (only when the real calendar day advances while viewing today)
+  const lastCalendarTodayRef = useRef<string>(formatDateKey(new Date()));
+
   useEffect(() => {
     const handleCheckDate = () => {
       const todayKey = formatDateKey(new Date());
-      setSelectedDate(prev => {
-        // If current selected date is older than today, auto-roll to today
-        const prevDate = new Date(prev);
-        const currentDate = new Date(todayKey);
-        if (prevDate < currentDate) {
-          return todayKey;
-        }
-        return prev;
-      });
+      const prevCalendarToday = lastCalendarTodayRef.current;
+      if (todayKey === prevCalendarToday) return;
+
+      lastCalendarTodayRef.current = todayKey;
+      setSelectedDate(prev => (prev === prevCalendarToday ? todayKey : prev));
       reloadLocalData();
     };
 
@@ -169,19 +168,19 @@ const MainAppContent: React.FC = () => {
       }
     };
 
-    // Check every 10 seconds for date changes
-    const timer = setInterval(handleCheckDate, 10_000);
+    // Lightweight check every 60 seconds for midnight rollover
+    const timer = setInterval(handleCheckDate, 60_000);
 
-    // Also schedule a check at next midnight
+    // Also schedule a check right after next midnight
     const scheduleNextMidnight = () => {
       const now = new Date();
       const nextMidnight = new Date(now);
-      nextMidnight.setHours(24, 0, 0, 0);
-      const msUntilMidnight = nextMidnight.getTime() - now.getTime();
+      nextMidnight.setHours(24, 0, 0, 500);
+      const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
 
       return setTimeout(() => {
         handleCheckDate();
-        scheduleNextMidnight(); // Schedule next day's midnight
+        scheduleNextMidnight();
       }, msUntilMidnight);
     };
 
@@ -221,11 +220,9 @@ const MainAppContent: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-dark-950 flex flex-col items-center justify-center space-y-4 text-theme-accent">
-        <div className="w-12 h-12 rounded-2xl bg-dark-900 border border-theme-accent/30 flex items-center justify-center animate-bounce shadow-glow-accent overflow-hidden p-1.5">
-          <img src="/logo.png" alt="BROMISE Logo" className="w-full h-full object-contain" />
-        </div>
-        <span className="text-xs font-semibold tracking-widest uppercase text-dark-400">Loading BROMISE...</span>
+      <div className="min-h-screen bg-dark-950 flex flex-col items-center justify-center space-y-3 text-theme-accent">
+        <BrandLogo size={44} className="animate-pulse" />
+        <span className="text-xs font-medium tracking-wide text-dark-400">Loading workspace</span>
       </div>
     );
   }
@@ -238,73 +235,58 @@ const MainAppContent: React.FC = () => {
   const todayPlan = syncGetOrInitDailyPlan(selectedDate);
 
   // ─── HANDLERS ─────────────────────────────────────────────
-  const handleToggleComplete = async (taskId: string) => {
-    try {
-      const isCompleted = await syncToggleCompletion(taskId, selectedDate);
-      setCompletionsMap(prev => ({ ...prev, [taskId]: isCompleted }));
-    } catch (error) {
-      console.error('Failed to toggle completion:', error);
-    }
+  const handleToggleComplete = (taskId: string) => {
+    setCompletionsMap(prev => ({ ...prev, [taskId]: !prev[taskId] }));
+    syncToggleCompletion(taskId, selectedDate)
+      .then(isCompleted => {
+        setCompletionsMap(prev => (prev[taskId] === isCompleted ? prev : { ...prev, [taskId]: isCompleted }));
+      })
+      .catch(error => {
+        console.error('Failed to toggle completion:', error);
+        reloadLocalData();
+      });
   };
 
-  const handleRemoveFromToday = async (taskId: string) => {
-    try {
-      await syncRemoveFromToday(taskId, selectedDate);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to remove task from today:', error);
-    }
+  const handleRemoveFromToday = (taskId: string) => {
+    const p = syncRemoveFromToday(taskId, selectedDate);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to remove task from today:', error));
   };
 
-  const handleAddToToday = async (taskId: string) => {
-    try {
-      await syncAddToToday(taskId, selectedDate);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to add task to today:', error);
-    }
+  const handleAddToToday = (taskId: string) => {
+    const p = syncAddToToday(taskId, selectedDate);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to add task to today:', error));
   };
 
-  const handleReorderToday = async (reorderedTaskIds: string[]) => {
-    try {
-      await syncReorderToday(selectedDate, reorderedTaskIds);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to reorder tasks:', error);
-    }
+  const handleReorderToday = (reorderedTaskIds: string[]) => {
+    const p = syncReorderToday(selectedDate, reorderedTaskIds);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to reorder tasks:', error));
   };
 
-  const handleAssignTimeSlot = async (
+  const handleAssignTimeSlot = (
     taskId: string,
     startTime: string,
     durationMinutes: number = 60,
     endTime?: string,
     planItemId?: string
   ) => {
-    try {
-      await syncAssignTimeSlot(selectedDate, taskId, startTime, durationMinutes, endTime, planItemId);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to assign time slot:', error);
-    }
+    const p = syncAssignTimeSlot(selectedDate, taskId, startTime, durationMinutes, endTime, planItemId);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to assign time slot:', error));
   };
 
-  const handleRemoveTimeSlot = async (planItemIdOrTaskId: string) => {
-    try {
-      await syncRemoveTimeSlot(planItemIdOrTaskId);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to remove time slot:', error);
-    }
+  const handleRemoveTimeSlot = (planItemIdOrTaskId: string) => {
+    const p = syncRemoveTimeSlot(planItemIdOrTaskId);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to remove time slot:', error));
   };
 
-  const handleTogglePlanSlotComplete = async (planItemId: string) => {
-    try {
-      await syncTogglePlanItemCompletion(planItemId);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to toggle plan slot completion:', error);
-    }
+  const handleTogglePlanSlotComplete = (planItemId: string) => {
+    const p = syncTogglePlanItemCompletion(planItemId);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to toggle plan slot completion:', error));
   };
 
   const handleSaveTask = (
@@ -334,23 +316,17 @@ const MainAppContent: React.FC = () => {
     }
   };
 
-  const handleDeleteTask = async (taskId: string) => {
-    try {
-      await syncDeleteTask(taskId, selectedDate);
-      reloadLocalData();
-    } catch (error) {
-      console.error('Failed to delete task:', error);
-    }
+  const handleDeleteTask = (taskId: string) => {
+    const p = syncDeleteTask(taskId, selectedDate);
+    reloadLocalData();
+    p.catch(error => console.error('Failed to delete task:', error));
   };
 
-  const handleFinishTask = async (taskId: string) => {
-    try {
-      await syncFinishTask(taskId, selectedDate);
-      reloadLocalData();
-      setToastMessage('Task completed & archived 🎉');
-    } catch (error) {
-      console.error('Failed to finish task:', error);
-    }
+  const handleFinishTask = (taskId: string) => {
+    const p = syncFinishTask(taskId, selectedDate);
+    reloadLocalData();
+    setToastMessage('Task completed and archived');
+    p.catch(error => console.error('Failed to finish task:', error));
   };
 
   const handleSaveCategory = async (

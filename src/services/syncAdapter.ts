@@ -221,7 +221,7 @@ async function executeOp(op: SyncOp) {
       }
       break;
     }
-    case 'TOGGLE_COMPLETION': await api.toggleCompletion(p.taskId, p.date); break;
+    case 'TOGGLE_COMPLETION': await api.toggleCompletion(p.taskId, p.date, p.completed); break;
     case 'IMPORT_DATA':     await api.importData(p); break;
     case 'MERGE_DATA':      await api.mergeData(p); break;
     case 'SYNC_ROOMS':      await api.saveUserRooms(p); break;
@@ -514,7 +514,7 @@ export function syncGetCompletions(): TaskCompletion[] {
 
 export async function syncToggleCompletion(taskId: string, date: string): Promise<boolean> {
   const result = lsToggle(taskId, date);
-  await trySync(() => {}, 'TOGGLE_COMPLETION', { taskId, date });
+  await trySync(() => {}, 'TOGGLE_COMPLETION', { taskId, date, completed: result });
   return result;
 }
 

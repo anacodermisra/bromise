@@ -65,10 +65,12 @@ export const TodayTaskItem: React.FC<TodayTaskItemProps> = React.memo(({
       </button>
 
       <button
+        type="button"
         onClick={() => onToggleComplete(task.id)}
-        className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all duration-200 ${
+        aria-label={isCompleted ? `Mark "${task.title}" incomplete` : `Mark "${task.title}" complete`}
+        className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all duration-150 active:scale-90 cursor-pointer flex-shrink-0 ${
           isCompleted
-            ? 'bg-emerald-500 border-emerald-500 text-dark-950 shadow-glow-emerald'
+            ? 'bg-emerald-500 border-emerald-500 text-dark-950'
             : 'border-dark-600 hover:border-theme-accent hover:bg-theme-accent/10'
         }`}
       >
@@ -142,7 +144,7 @@ export const TodayTaskItem: React.FC<TodayTaskItemProps> = React.memo(({
         )}
       </div>
 
-      <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex items-center space-x-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
         <button
           onClick={() => onRemoveFromToday(task.id)}
           className="p-1.5 rounded-lg text-dark-500 hover:text-amber-400 hover:bg-dark-800 transition-colors"

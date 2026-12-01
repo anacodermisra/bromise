@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../contexts/AuthContext';
-import { Sparkles, ShieldCheck, Smartphone, Laptop, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Smartphone, Laptop, CheckCircle2, Terminal } from 'lucide-react';
+import { BrandLogo } from '../components/common/BrandLogo';
 
 export const LoginPage: React.FC = () => {
   const { loginWithGoogle } = useAuth();
@@ -32,28 +33,17 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dark-950 text-dark-100 flex flex-col items-center justify-center p-4 selection:bg-theme-accent selection:text-white relative overflow-hidden">
-      {/* Dynamic Background Glows */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-theme-accent/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-72 h-72 bg-theme-accent-secondary/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-md bg-dark-900/90 backdrop-blur-2xl border border-dark-800 rounded-3xl p-8 shadow-2xl relative z-10 space-y-8">
+    <div className="min-h-screen bg-dark-950 text-dark-100 flex flex-col items-center justify-center p-4 selection:bg-theme-accent selection:text-white relative">
+      <div className="w-full max-w-md bg-dark-900/95 border border-white/[0.08] rounded-2xl p-8 shadow-2xl relative z-10 space-y-7">
         {/* App Logo & Branding */}
         <div className="flex flex-col items-center text-center space-y-3">
-          <div className="w-20 h-20 rounded-2xl bg-dark-950 border border-theme-accent/40 flex items-center justify-center shadow-glow-accent p-2.5 overflow-hidden transform hover:scale-105 transition-transform duration-300">
-            <img
-              src="/logo.png"
-              alt="BROMISE Handshake Logo"
-              className="w-full h-full object-contain"
-            />
-          </div>
+          <BrandLogo size={52} />
           <div>
-            <h1 className="text-2xl font-black tracking-wider text-theme-title font-sans">BROMISE</h1>
-            <p className="text-xs text-theme-accent font-semibold italic mt-0.5">Do it for your younger self.</p>
+            <h1 className="text-xl font-semibold tracking-tight text-theme-title font-sans">BROMISE</h1>
+            <p className="text-xs text-dark-400 mt-1 max-w-xs">
+              Personal command center for daily execution, backlog planning, and long-term progress.
+            </p>
           </div>
-          <p className="text-xs text-dark-400 max-w-xs mt-1">
-            Your personal command center for daily task execution, habit tracking, and long-term progress.
-          </p>
         </div>
 
         {/* Feature Pill Grid */}
@@ -101,7 +91,7 @@ export const LoginPage: React.FC = () => {
                 disabled={demoLoading}
                 className="w-full py-3 rounded-xl bg-dark-850 hover:bg-dark-800 border border-dark-750 text-dark-300 hover:text-white text-xs font-semibold transition-all duration-200 flex items-center justify-center space-x-2"
               >
-                <Sparkles className="w-4 h-4 text-theme-accent" />
+                <Terminal className="w-4 h-4 text-dark-400" />
                 <span>{demoLoading ? 'Signing in...' : 'Enter as Demo User'}</span>
               </button>
             </>

@@ -102,8 +102,8 @@ export const api = {
   // Completions
   getCompletions: (date?: string) =>
     req<any[]>('GET', date ? `/completions?date=${date}` : '/completions'),
-  toggleCompletion: (taskId: string, date: string) =>
-    req<any>('POST', '/completions/toggle', { taskId, date }),
+  toggleCompletion: (taskId: string, date: string, completed?: boolean) =>
+    req<any>('POST', '/completions/toggle', completed !== undefined ? { taskId, date, completed } : { taskId, date }),
 
   // Stats
   getStats: (date: string) => req<any>('GET', `/stats?date=${date}`),

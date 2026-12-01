@@ -141,23 +141,30 @@
   .hover\:border-theme-accent:hover { border-color: rgb(var(--accent-primary)); }
   .focus\:border-theme-accent:focus { border-color: rgb(var(--accent-primary)); }
 
-  /* --- Shadow glow accent (dynamic) --- */
+  /* --- Quiet architectural elevation (no neon slop) --- */
   .shadow-glow-accent {
-    box-shadow: 0 0 20px -5px rgb(var(--accent-primary) / 0.4);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
   .shadow-glow-sm {
-    box-shadow: 0 0 12px -3px rgb(var(--accent-primary) / 0.25);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
 
   /* --- Interactive Card & Hover Dynamics --- */
   .interactive-card {
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
   }
   .interactive-card:hover {
-    transform: translateY(-1.5px);
-    box-shadow: 0 8px 24px -6px rgb(var(--accent-primary) / 0.2);
-    border-color: rgb(var(--accent-primary) / 0.4);
+    border-color: rgb(255 255 255 / 0.14);
+    box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.35);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .interactive-card,
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 
   .frost-blur {
