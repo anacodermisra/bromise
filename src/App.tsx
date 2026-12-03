@@ -12,7 +12,7 @@ import {
   syncAssignTimeSlot, syncRemoveTimeSlot, syncTogglePlanItemCompletion,
   syncToggleCompletion,
   getDayStats, formatDateKey, initSync, isServerOnline,
-  resetData, pullFromServer
+  resetData
 } from './services/syncAdapter';
 import { initStorage, setActiveUser } from './utils/storage';
 import type { ViewMode, Category, Task } from './types';
@@ -304,8 +304,6 @@ const MainAppContent: React.FC = () => {
       setToastMessage(id ? 'Changes saved' : 'Task added');
 
       savePromise
-        .then(() => (serverOnline ? pullFromServer() : undefined))
-        .then(() => reloadLocalData())
         .catch((error) => {
           console.error('Failed to save task:', error);
           alert('Failed to save task. Please try again.');

@@ -47,6 +47,7 @@ import type { Category, Task, DailyPlanItem, TaskCompletion, GymSchedule, StudyB
 const SERVER_CHECK_INTERVAL = 15_000; // ms
 let _serverOnline = false;
 let _isPulling = false;
+let _inFlightSyncCount = 0;
 export let _initialSyncDone = false;
 
 export function isServerOnline(): boolean {
@@ -190,13 +191,15 @@ async function executeOp(op: SyncOp) {
     }
     case 'REORDER_PLANS':   await api.reorderPlans(p.date, p.orderedTaskIds); break;
     case 'ASSIGN_TIME_SLOT': {
+      let updatedRes: any = null;
       if (p.planItemId) {
-        await api.updatePlan(p.planItemId, {
+        updatedRes = await api.updatePlan(p.planItemId, {
           startTime: p.startTime,
           endTime: p.endTime,
           durationMinutes: p.durationMinutes,
         });
-      } else {
+      }
+      if (!p.planItemId || updatedRes?.notFound) {
         await api.createPlan({
           id: p.id,
           taskId: p.taskId,
@@ -257,6 +260,7 @@ async function mergeGuestDataIntoActiveAccount() {
 // ─────────────────────────────────────────────────────────
 
 export async function pullFromServer() {
+  if (_inFlightSyncCount > 0) return;
   await mergeGuestDataIntoActiveAccount();
 
   const hasPending = getQueue().length > 0;
@@ -266,6 +270,7 @@ export async function pullFromServer() {
     // If there are still pending ops (server still down), use local data
     if (getQueue().length > 0) return;
   }
+  if (_inFlightSyncCount > 0) return;
 
   try {
     const [cats, tasks, plans, completions, userRooms] = await Promise.all([
@@ -387,11 +392,14 @@ async function trySync(localOp: () => void, type: string, payload: any) {
   }
 
   if (_serverOnline) {
+    _inFlightSyncCount++;
     try {
       await executeOp({ id: '', type, payload, createdAt: '' });
     } catch {
       _serverOnline = false;
       enqueue(type, payload);
+    } finally {
+      _inFlightSyncCount = Math.max(0, _inFlightSyncCount - 1);
     }
   } else {
     enqueue(type, payload);
@@ -487,7 +495,7 @@ export async function syncAssignTimeSlot(
     startTime: item.startTime,
     endTime: item.endTime,
     durationMinutes: item.durationMinutes,
-    planItemId: item.id,
+    planItemId,
   });
   return item;
 }
